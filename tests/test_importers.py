@@ -9,7 +9,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from vault.importers import spotify_saved_json
+from vault.importers import reddit_saved_json, spotify_saved_json
 
 
 def _write_json(data):
@@ -49,6 +49,23 @@ class SpotifySavedTests(unittest.TestCase):
         items = spotify_saved_json(path)
         self.assertEqual(items[0].title, "Song Title — The Artist")
         self.assertEqual(items[0].url, "https://open.spotify.com/track/xyz")
+
+
+class RedditSavedTests(unittest.TestCase):
+    def test_subreddit_tag_keeps_names_starting_with_r(self):
+        # Regression test: lstrip("r/") stripped every leading 'r' and
+        # '/', turning the tag for r/rust into "ust" and r/reddit
+        # into "eddit".
+        path = _write_json([
+            {"title": "Rust post", "permalink": "/r/rust/comments/1/x/",
+             "subreddit_name_prefixed": "r/rust"},
+            {"title": "Meta post", "permalink": "/r/reddit/comments/2/y/",
+             "subreddit_name_prefixed": "r/reddit"},
+        ])
+        items = reddit_saved_json(path)
+        # SavedItem sorts tags, hence "reddit" before "reddit-saved".
+        self.assertEqual([item.tags for item in items],
+                         [["reddit-saved", "rust"], ["reddit", "reddit-saved"]])
 
 
 if __name__ == "__main__":

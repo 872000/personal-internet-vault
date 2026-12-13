@@ -111,7 +111,9 @@ def reddit_saved_json(path: str) -> list[SavedItem]:
         if not url:
             continue
         subreddit = entry.get("subreddit") or entry.get("subreddit_name_prefixed") or ""
-        tags = ["reddit-saved"] + ([subreddit.lower().lstrip("r/")] if subreddit else [])
+        # removeprefix, not lstrip("r/"): lstrip strips any of those
+        # characters, mangling e.g. "r/rust" into "ust".
+        tags = ["reddit-saved"] + ([subreddit.lower().removeprefix("r/")] if subreddit else [])
         items.append(SavedItem(
             service="reddit",
             kind="comment" if entry.get("body") and not entry.get("title") else "post",
